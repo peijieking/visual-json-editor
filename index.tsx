@@ -8,6 +8,9 @@ const visualEditor = document.getElementById('visual-editor') as HTMLDivElement;
 const inputMessageArea = document.getElementById('input-message-area') as HTMLDivElement;
 const outputControlsArea = document.getElementById('output-controls-area') as HTMLDivElement;
 const visualEditorPlaceholder = document.getElementById('visual-editor-placeholder') as HTMLParagraphElement;
+const jsonFileInput = document.getElementById('json-file-input') as HTMLInputElement;
+const importBtn = document.getElementById('import-btn') as HTMLButtonElement;
+const searchInput = document.getElementById('search-input') as HTMLInputElement;
 
 // Modal Elements
 const modal = document.getElementById('info-modal') as HTMLDivElement;
@@ -572,6 +575,266 @@ const handleDownload = () => {
         showMessage(`Error generating JSON: ${error.message}`, 'error');
     }
 };
+
+// --- Import Functionality ---
+importBtn.addEventListener('click', () => {
+    jsonFileInput.click();
+});
+
+jsonFileInput.addEventListener('change', (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const content = event.target?.result as string;
+            jsonInput.value = content;
+            showMessage('JSON file imported successfully!', 'success');
+            generateFormBtn.click(); // Auto-generate form after import
+        } catch (error: any) {
+            showMessage(`Error importing JSON: ${error.message}`, 'error');
+        }
+    };
+    reader.readAsText(file);
+    jsonFileInput.value = ''; // Reset file input
+});
+
+// --- Search Functionality ---
+const prevSearchBtn = document.getElementById('prev-search-btn') as HTMLButtonElement;
+const nextSearchBtn = document.getElementById('next-search-btn') as HTMLButtonElement;
+const searchCount = document.getElementById('search-count') as HTMLSpanElement;
+let searchResults: HTMLElement[] = [];
+let currentSearchIndex = -1;
+
+// 更新搜索结果计数和按钮状态
+const updateSearchUI = () => {
+  if (searchResults.length === 0) {
+    searchCount.textContent = '';
+    prevSearchBtn.disabled = true;
+    nextSearchBtn.disabled = true;
+    currentSearchIndex = -1;
+  } else {
+    searchCount.textContent = `${currentSearchIndex + 1} / ${searchResults.length}`;
+    prevSearchBtn.disabled = currentSearchIndex <= 0;
+    nextSearchBtn.disabled = currentSearchIndex >= searchResults.length - 1;
+  }
+};
+
+// 高亮当前搜索结果
+const highlightCurrentResult = () => {
+  searchResults.forEach((el, index) => {
+    if (index === currentSearchIndex) {
+      el.classList.add('current');
+    } else {
+      el.classList.remove('current');
+    }
+  });
+};
+
+searchInput.addEventListener('input', (e) => {
+    const searchTerm = (e.target as HTMLInputElement).value.toLowerCase().trim();
+    
+    // Remove previous search highlights
+    document.querySelectorAll('.search-highlight').forEach(el => {
+        el.classList.remove('search-highlight', 'current');
+    });
+    
+    searchResults = [];
+    currentSearchIndex = -1;
+    
+    if (!searchTerm) {
+        updateSearchUI();
+        return;
+    }
+    
+    // Search through all property keys and values
+    const properties = document.querySelectorAll('.property');
+    properties.forEach(prop => {
+        const keyInput = prop.querySelector('.key-input') as HTMLInputElement;
+        const key = keyInput?.value.toLowerCase();
+        
+        // Check if key matches search term
+        if (key?.includes(searchTerm)) {
+            prop.classList.add('search-highlight');
+            searchResults.push(prop);
+        }
+        
+        // Check if value matches search term
+        const valueElements = prop.querySelectorAll('.property-value input, .property-value select, .property-value fieldset, .property-value .array-container');
+        valueElements.forEach(valueEl => {
+            if (valueEl.tagName === 'INPUT') {
+                const input = valueEl as HTMLInputElement;
+                if (input.type === 'text' || input.type === 'number') {
+                    if (input.value.toLowerCase().includes(searchTerm)) {
+                        prop.classList.add('search-highlight');
+                        searchResults.push(prop);
+                    }
+                }
+            }
+        });
+    });
+    
+    // 如果有搜索结果，默认选中第一个
+    if (searchResults.length > 0) {
+        currentSearchIndex = 0;
+        searchResults[currentSearchIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightCurrentResult();
+    }
+    
+    updateSearchUI();
+});
+
+// 上一个按钮点击事件
+prevSearchBtn.addEventListener('click', () => {
+  if (searchResults.length === 0 || currentSearchIndex <= 0) return;
+  
+  currentSearchIndex--;
+  searchResults[currentSearchIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  highlightCurrentResult();
+  updateSearchUI();
+});
+
+// 下一个按钮点击事件
+nextSearchBtn.addEventListener('click', () => {
+  if (searchResults.length === 0 || currentSearchIndex >= searchResults.length - 1) return;
+  
+  currentSearchIndex++;
+  searchResults[currentSearchIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  highlightCurrentResult();
+  updateSearchUI();
+});
+
+// --- Real-time Preview Functionality ---
+let realTimeTimeout: NodeJS.Timeout | null = null;
+
+jsonInput.addEventListener('input', () => {
+    // Clear previous timeout
+    if (realTimeTimeout) {
+        clearTimeout(realTimeTimeout);
+    }
+    
+    // Set timeout to avoid excessive processing
+    realTimeTimeout = setTimeout(() => {
+        try {
+            JSON.parse(jsonInput.value);
+            generateFormBtn.click();
+            showMessage('Visual editor updated in real-time.', 'success');
+        } catch (error) {
+            // Ignore parsing errors while user is typing
+        }
+    }, 500);
+});
+
+// Add event listeners to visual editor elements for real-time JSON updates
+const addRealTimeListeners = () => {
+    // Add listeners to all key inputs
+    document.querySelectorAll('.key-input').forEach(input => {
+        (input as HTMLInputElement).addEventListener('input', () => {
+            updateJsonFromVisualEditor();
+        });
+    });
+    
+    // Add listeners to all value inputs
+    document.querySelectorAll('.property-value input[type="text"], .property-value input[type="number"]').forEach(input => {
+        (input as HTMLInputElement).addEventListener('input', () => {
+            updateJsonFromVisualEditor();
+        });
+    });
+    
+    // Add listeners to checkboxes
+    document.querySelectorAll('.property-value input[type="checkbox"]').forEach(checkbox => {
+        (checkbox as HTMLInputElement).addEventListener('change', () => {
+            updateJsonFromVisualEditor();
+        });
+    });
+};
+
+const updateJsonFromVisualEditor = () => {
+    try {
+        const jsonData = getJsonFromForm();
+        const jsonString = JSON.stringify(jsonData, null, 2);
+        jsonInput.value = jsonString;
+    } catch (error) {
+        // Ignore errors while user is editing
+    }
+};
+
+// Modify generateFormBtn click handler to add real-time listeners
+generateFormBtn.addEventListener('click', () => {
+    inputMessageArea.innerHTML = '';
+    visualEditor.innerHTML = '';
+    outputControlsArea.innerHTML = '';
+
+    try {
+        const json = JSON.parse(jsonInput.value);
+        if (visualEditorPlaceholder) visualEditorPlaceholder.style.display = 'none';
+        
+        const rootType = Array.isArray(json) ? 'array' : typeof json;
+
+        if (rootType === 'object' && json !== null) {
+            Object.entries(json).forEach(([key, value]) => {
+                visualEditor.appendChild(createPropertyElement(key, value, 'root'));
+            });
+            visualEditor.appendChild(createAddPropertyControls(visualEditor, 'root'));
+        } else if (rootType === 'array') {
+            const arrayRoot = createValueElement(json, 'root');
+            visualEditor.appendChild(arrayRoot);
+        } else {
+             throw new Error("Root element must be an object or an array.");
+        }
+
+        const downloadBtn = document.createElement('button');
+        downloadBtn.textContent = 'Validate & Download JSON';
+        downloadBtn.onclick = handleDownload;
+        outputControlsArea.appendChild(downloadBtn);
+        
+        if (rootType === 'object' && json !== null) {
+            const addSiblingBtn = document.createElement('button');
+            addSiblingBtn.textContent = 'Add Top-Level Entry';
+            addSiblingBtn.className = 'btn-secondary';
+            addSiblingBtn.title = 'Wraps the current object in an array to add more entries.';
+            
+            addSiblingBtn.onclick = () => {
+                try {
+                    const currentJson = getJsonFromForm();
+                    if (typeof currentJson !== 'object' || currentJson === null || Array.isArray(currentJson)) {
+                        showMessage('Can only add siblings to a root object.', 'error');
+                        return;
+                    }
+
+                    const newSibling = deepCloneWithDefaults(currentJson);
+                    const newJsonArray = [currentJson, newSibling];
+
+                    visualEditor.innerHTML = '';
+                    outputControlsArea.innerHTML = '';
+
+                    const arrayRoot = createValueElement(newJsonArray, 'root');
+                    visualEditor.appendChild(arrayRoot);
+
+                    const newDownloadBtn = document.createElement('button');
+                    newDownloadBtn.textContent = 'Validate & Download JSON';
+                    newDownloadBtn.onclick = handleDownload;
+                    outputControlsArea.appendChild(newDownloadBtn);
+
+                    showMessage('Converted to array. Use the green + button in the visual editor to add more entries.', 'success');
+                    addRealTimeListeners(); // Add real-time listeners to new elements
+
+                } catch (error: any) {
+                    showMessage(`Could not add entry: ${error.message}`, 'error');
+                }
+            };
+            outputControlsArea.appendChild(addSiblingBtn);
+        }
+        
+        // Add real-time listeners after generating the form
+        addRealTimeListeners();
+
+    } catch (error: any) {
+        if (visualEditorPlaceholder) visualEditorPlaceholder.style.display = 'block';
+        showMessage(`Invalid JSON: ${error.message}`, 'error');
+    }
+});
 
 // Auto-generate form on load with the sample JSON
 document.addEventListener('DOMContentLoaded', () => {

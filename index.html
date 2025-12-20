@@ -101,6 +101,69 @@
     * {
       box-sizing: border-box;
     }
+    
+    .search-highlight {
+      background-color: #fff3cd;
+      border: 2px solid #ffc107;
+      border-radius: 4px;
+      animation: pulse 1s infinite;
+    }
+    
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+    }
+    
+    .search-container {
+      margin-bottom: 1rem;
+    }
+    
+    .search-container input {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+    
+    .search-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    
+    .search-controls button {
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8rem;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: var(--surface-color);
+      color: var(--text-color-primary);
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    
+    .search-controls button:hover {
+      background-color: var(--subtle-bg);
+    }
+    
+    .search-controls button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    #search-count {
+      font-size: 0.8rem;
+      color: var(--text-color-secondary);
+    }
+    
+    .search-highlight.current {
+      background-color: #ffeaa7;
+      border-color: #fdcb6e;
+      box-shadow: 0 0 10px rgba(253, 203, 110, 0.5);
+    }
 
     body {
       font-family: var(--font-family);
@@ -504,18 +567,28 @@
     "company-3": "Company 3"
   }
 }</textarea>
+          <div id="input-message-area"></div>
           <div class="panel-controls">
               <button id="generate-form-btn">Generate Form</button>
               <button id="beautify-btn" class="btn-secondary">Beautify</button>
               <button id="validate-btn" class="btn-secondary">Validate</button>
+              <input type="file" id="json-file-input" accept=".json" style="display: none;">
+              <button id="import-btn" class="btn-secondary">Import JSON</button>
           </div>
-          <div id="input-message-area"></div>
       </div>
       <div class="center-controls">
           <button id="update-json-btn" title="Update JSON from Visual Editor">&#8592;</button>
       </div>
       <div class="panel">
           <h2>Visual Editor</h2>
+          <div class="search-container">
+        <input type="text" id="search-input" placeholder="Search properties...">
+        <div class="search-controls">
+          <button id="prev-search-btn">上一个</button>
+          <button id="next-search-btn">下一个</button>
+          <span id="search-count"></span>
+        </div>
+      </div>
           <div id="visual-editor">
               <p id="visual-editor-placeholder">Your visual form will appear here when you click "Generate Form".</p>
           </div>
