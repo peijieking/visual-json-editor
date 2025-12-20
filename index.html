@@ -207,6 +207,44 @@
         margin-top: 0.5rem;
         flex-wrap: wrap;
     }
+    
+    .search-container {
+        margin-top: 0.5rem;
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    
+    .search-container input {
+        flex: 1;
+        padding: 0.6rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 0.9rem;
+        font-family: var(--font-family);
+    }
+    
+    .search-container input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+    }
+    
+    .search-navigation {
+        display: flex;
+        gap: 0.25rem;
+    }
+    
+    .search-counter {
+        font-size: 0.85rem;
+        color: var(--text-color-secondary);
+        padding: 0.6rem 0.5rem;
+    }
+    
+    .highlight {
+        background-color: #fff3cd;
+        border-radius: 2px;
+    }
 
     button {
       background-color: var(--primary-color);
@@ -508,6 +546,10 @@
               <button id="generate-form-btn">Generate Form</button>
               <button id="beautify-btn" class="btn-secondary">Beautify</button>
               <button id="validate-btn" class="btn-secondary">Validate</button>
+              <label for="import-file" class="btn-secondary" style="cursor: pointer; padding: 0.6rem 1.2rem; border-radius: 6px; display: inline-block;">
+                Import JSON
+                <input type="file" id="import-file" accept=".json" style="display: none;">
+              </label>
           </div>
           <div id="input-message-area"></div>
       </div>
@@ -516,6 +558,15 @@
       </div>
       <div class="panel">
           <h2>Visual Editor</h2>
+          <div class="search-container">
+            <input id="search-input" type="text" placeholder="Search keys or values...">
+            <span class="search-counter" id="search-counter"></span>
+            <div class="search-navigation">
+              <button id="prev-search-btn" class="btn-secondary">← Prev</button>
+              <button id="next-search-btn" class="btn-secondary">Next →</button>
+            </div>
+            <button id="clear-search-btn" class="btn-secondary">Clear</button>
+          </div>
           <div id="visual-editor">
               <p id="visual-editor-placeholder">Your visual form will appear here when you click "Generate Form".</p>
           </div>

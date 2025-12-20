@@ -8,6 +8,16 @@ const visualEditor = document.getElementById('visual-editor') as HTMLDivElement;
 const inputMessageArea = document.getElementById('input-message-area') as HTMLDivElement;
 const outputControlsArea = document.getElementById('output-controls-area') as HTMLDivElement;
 const visualEditorPlaceholder = document.getElementById('visual-editor-placeholder') as HTMLParagraphElement;
+const importFileInput = document.getElementById('import-file') as HTMLInputElement;
+const searchInput = document.getElementById('search-input') as HTMLInputElement;
+const clearSearchBtn = document.getElementById('clear-search-btn') as HTMLButtonElement;
+const prevSearchBtn = document.getElementById('prev-search-btn') as HTMLButtonElement;
+const nextSearchBtn = document.getElementById('next-search-btn') as HTMLButtonElement;
+const searchCounter = document.getElementById('search-counter') as HTMLSpanElement;
+
+// Search state
+let currentSearchIndex = -1;
+let searchResults: HTMLElement[] = [];
 
 // Modal Elements
 const modal = document.getElementById('info-modal') as HTMLDivElement;
@@ -573,7 +583,197 @@ const handleDownload = () => {
     }
 };
 
+// --- Import JSON File Functionality ---
+importFileInput.addEventListener('change', (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const content = event.target?.result as string;
+            const parsedJson = JSON.parse(content);
+            jsonInput.value = JSON.stringify(parsedJson, null, 2);
+            showMessage('JSON file imported successfully!', 'success');
+            generateFormBtn.click(); // Auto-generate form after import
+        } catch (error: any) {
+            showMessage(`Error importing JSON: ${error.message}`, 'error');
+        }
+    };
+    reader.readAsText(file);
+    importFileInput.value = ''; // Reset file input to allow re-importing the same file
+});
+
+// --- Search Functionality ---
+const searchProperties = (searchTerm: string) => {
+    // Remove previous highlights
+    document.querySelectorAll('.highlight').forEach(el => {
+        el.classList.remove('highlight');
+    });
+    
+    // Reset search state
+    currentSearchIndex = -1;
+    searchResults = [];
+
+    if (!searchTerm.trim()) {
+        searchCounter.textContent = '';
+        return;
+    }
+
+    const searchTermLower = searchTerm.toLowerCase();
+
+    // Search in key inputs
+    const keyInputs = document.querySelectorAll('.key-input');
+    keyInputs.forEach(input => {
+        if ((input as HTMLInputElement).value.toLowerCase().includes(searchTermLower)) {
+            searchResults.push(input as HTMLElement);
+        }
+    });
+
+    // Search in value inputs
+    const valueInputs = document.querySelectorAll('.property-value input[type="text"], .property-value input[type="number"]');
+    valueInputs.forEach(input => {
+        if ((input as HTMLInputElement).value.toLowerCase().includes(searchTermLower)) {
+            searchResults.push(input as HTMLElement);
+        }
+    });
+
+    // Update counter and highlight current result
+    if (searchResults.length > 0) {
+        currentSearchIndex = 0;
+        updateSearchCounter();
+        highlightCurrentResult();
+        scrollToResult(currentSearchIndex);
+        showMessage(`Found ${searchResults.length} matches for "${searchTerm}"`, 'success');
+    } else {
+        searchCounter.textContent = '';
+        showMessage(`No matches found for "${searchTerm}"`, 'success');
+    }
+};
+
+const updateSearchCounter = () => {
+    if (searchResults.length > 0) {
+        searchCounter.textContent = `${currentSearchIndex + 1} / ${searchResults.length}`;
+    } else {
+        searchCounter.textContent = '';
+    }
+};
+
+const highlightCurrentResult = () => {
+    // Remove highlight from all results first
+    searchResults.forEach(result => {
+        result.classList.remove('highlight');
+    });
+    // Highlight current result
+    if (searchResults[currentSearchIndex]) {
+        searchResults[currentSearchIndex].classList.add('highlight');
+    }
+};
+
+const scrollToResult = (index: number) => {
+    if (searchResults[index]) {
+        searchResults[index].scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center', 
+            inline: 'center' 
+        });
+    }
+};
+
+const goToNextResult = () => {
+    if (searchResults.length === 0) return;
+    currentSearchIndex = (currentSearchIndex + 1) % searchResults.length;
+    updateSearchCounter();
+    highlightCurrentResult();
+    scrollToResult(currentSearchIndex);
+};
+
+const goToPrevResult = () => {
+    if (searchResults.length === 0) return;
+    currentSearchIndex = (currentSearchIndex - 1 + searchResults.length) % searchResults.length;
+    updateSearchCounter();
+    highlightCurrentResult();
+    scrollToResult(currentSearchIndex);
+};
+
+searchInput.addEventListener('input', (e) => {
+    const searchTerm = (e.target as HTMLInputElement).value;
+    searchProperties(searchTerm);
+});
+
+clearSearchBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    document.querySelectorAll('.highlight').forEach(el => {
+        el.classList.remove('highlight');
+    });
+    searchResults.forEach(result => {
+        result.style.backgroundColor = '';
+    });
+    searchResults = [];
+    currentSearchIndex = -1;
+    searchCounter.textContent = '';
+    showMessage('Search cleared', 'success');
+});
+
+prevSearchBtn.addEventListener('click', goToPrevResult);
+nextSearchBtn.addEventListener('click', goToNextResult);
+
+// Add keyboard shortcuts
+searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && searchResults.length > 0) {
+        e.preventDefault();
+        goToNextResult();
+    }
+});
+
+// --- Real-time Preview Functionality ---
+let realTimeUpdateTimer: NodeJS.Timeout | null = null;
+
+// Real-time update from JSON Input to Visual Editor
+jsonInput.addEventListener('input', () => {
+    if (realTimeUpdateTimer) {
+        clearTimeout(realTimeUpdateTimer);
+    }
+    realTimeUpdateTimer = setTimeout(() => {
+        try {
+            JSON.parse(jsonInput.value); // Validate JSON first
+            generateFormBtn.click(); // Auto-generate form
+        } catch (error) {
+            // Ignore invalid JSON while typing
+        }
+    }, 500); // Debounce to avoid too frequent updates
+});
+
+// Real-time update from Visual Editor to JSON Input
+const setupRealTimeVisualEditorUpdates = () => {
+    // Add event listeners to all input elements in visual editor
+    const addRealTimeListeners = (container: HTMLElement) => {
+        const inputs = container.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                try {
+                    const jsonData = getJsonFromForm();
+                    const jsonString = JSON.stringify(jsonData, null, 2);
+                    jsonInput.value = jsonString;
+                } catch (error) {
+                    // Ignore errors while editing
+                }
+            });
+        });
+    };
+
+    // Re-setup listeners whenever the visual editor is regenerated
+    const originalGenerateFormClick = generateFormBtn.onclick;
+    generateFormBtn.onclick = (e) => {
+        if (originalGenerateFormClick) {
+            originalGenerateFormClick(e);
+        }
+        addRealTimeListeners(visualEditor);
+    };
+};
+
 // Auto-generate form on load with the sample JSON
 document.addEventListener('DOMContentLoaded', () => {
     generateFormBtn.click();
+    setupRealTimeVisualEditorUpdates();
 });
