@@ -28,3 +28,7 @@ SEO_SETUP.md
 metadata.json
 
 
+
+model_log*.md
+
+__pycache__
