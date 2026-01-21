@@ -98,6 +98,26 @@
       --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     }
 
+    /* Dark mode variables */
+    body.dark-mode {
+      --background-color: #161b22;
+      --surface-color: #0d1117;
+      --text-color-primary: #f0f6fc;
+      --text-color-secondary: #8b949e;
+      --primary-color: #58a6ff;
+      --primary-hover-color: #316dca;
+      --border-color: #30363d;
+      --error-color: #f85149;
+      --success-color: #3fb950;
+      --button-text-color: #ffffff;
+      --input-bg: #0d1117;
+      --subtle-bg: #161b22;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+    }
+
+    
+
     * {
       box-sizing: border-box;
     }
@@ -170,12 +190,9 @@
       border-radius: 8px;
       box-shadow: var(--shadow-sm);
     }
-    
-    .center-controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: transparent;
+
+    .panel-left {
+      margin-right: 0;
     }
 
     .panel h2 {
@@ -185,6 +202,38 @@
       padding-bottom: 0.5rem;
       font-size: 1.1rem;
       font-weight: 600;
+    }
+
+    .search-container {
+      margin-bottom: 0.5rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: var(--input-bg);
+      color: var(--text-color-primary);
+      font-size: 0.9rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+    }
+
+    .highlight {
+      background-color: #fff3cd;
+      color: #856404;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    body.dark-mode .highlight {
+      background-color: #78350f;
+      color: #fef3c7;
     }
 
     textarea {
@@ -224,6 +273,15 @@
     button:hover {
       background-color: var(--primary-hover-color);
       box-shadow: var(--shadow-sm);
+    }
+
+    /* Dark mode button styles */
+    body.dark-mode button:not(.btn-secondary) {
+      background-color: #238636;
+    }
+
+    body.dark-mode button:not(.btn-secondary):hover {
+      background-color: #1f7330;
     }
     
     .btn-secondary {
@@ -322,14 +380,14 @@
     }
 
     fieldset {
-      border: 1px solid #dce2e9;
+      border: 1px solid var(--border-color);
       border-radius: 6px;
       padding: 0.5rem;
       margin-top: 0;
       display: flex;
       flex-direction: column;
       gap: 0.3rem;
-      background-color: #fcfdff;
+      background-color: var(--surface-color);
     }
 
     .remove-btn, .add-btn {
@@ -483,11 +541,15 @@
         <a href="#" data-target="privacy">Privacy Policy</a>
         <a href="#" data-target="terms">Terms of Service</a>
         <a href="#" data-target="support">Support</a>
+        <button id="theme-toggle" class="btn-secondary" title="Toggle dark mode">🌙</button>
       </nav>
     </header>
     <main class="container">
       <div class="panel panel-left">
           <h2>JSON Input</h2>
+          <div class="search-container">
+              <input type="text" id="json-input-search" placeholder="Search in JSON..." class="search-input">
+          </div>
           <textarea id="json-input" placeholder="Paste your JSON here...">
 {
   "name": "John Doe",
@@ -508,14 +570,17 @@
               <button id="generate-form-btn">Generate Form</button>
               <button id="beautify-btn" class="btn-secondary">Beautify</button>
               <button id="validate-btn" class="btn-secondary">Validate</button>
+              <button id="import-btn" class="btn-secondary">Import JSON</button>
+              <input type="file" id="json-file-input" accept=".json" style="display: none;">
           </div>
           <div id="input-message-area"></div>
       </div>
-      <div class="center-controls">
-          <button id="update-json-btn" title="Update JSON from Visual Editor">&#8592;</button>
-      </div>
+      
       <div class="panel">
           <h2>Visual Editor</h2>
+          <div class="search-container">
+              <input type="text" id="visual-editor-search" placeholder="Search in Visual Editor..." class="search-input">
+          </div>
           <div id="visual-editor">
               <p id="visual-editor-placeholder">Your visual form will appear here when you click "Generate Form".</p>
           </div>
