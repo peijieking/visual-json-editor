@@ -8,6 +8,8 @@ const visualEditor = document.getElementById('visual-editor') as HTMLDivElement;
 const inputMessageArea = document.getElementById('input-message-area') as HTMLDivElement;
 const outputControlsArea = document.getElementById('output-controls-area') as HTMLDivElement;
 const visualEditorPlaceholder = document.getElementById('visual-editor-placeholder') as HTMLParagraphElement;
+const themeToggle = document.getElementById('theme-toggle') as HTMLButtonElement;
+const themeIcon = document.getElementById('theme-icon') as SVGElement;
 
 // Modal Elements
 const modal = document.getElementById('info-modal') as HTMLDivElement;
@@ -573,7 +575,71 @@ const handleDownload = () => {
     }
 };
 
+// --- Theme Toggle Logic ---
+
+/** Toggles between light and dark mode. */
+const toggleTheme = () => {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    
+    // Update the theme attribute
+    document.documentElement.setAttribute('data-theme', newTheme);
+    
+    // Update the icon
+    updateThemeIcon(newTheme);
+    
+    // Save the theme preference to localStorage
+    localStorage.setItem('theme', newTheme);
+};
+
+/** Updates the theme toggle icon based on the current theme. */
+const updateThemeIcon = (theme: string) => {
+    if (theme === 'dark') {
+        // Change to moon icon for dark mode
+        themeIcon.innerHTML = `
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        `;
+        themeToggle.setAttribute('aria-label', 'Toggle light mode');
+    } else {
+        // Change to sun icon for light mode
+        themeIcon.innerHTML = `
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        `;
+        themeToggle.setAttribute('aria-label', 'Toggle dark mode');
+    }
+};
+
+/** Initializes the theme based on saved preference or system preference. */
+const initializeTheme = () => {
+    // Check for saved theme preference
+    const savedTheme = localStorage.getItem('theme');
+    
+    if (savedTheme) {
+        // Use saved theme
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+    } else {
+        // Check system preference
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const initialTheme = prefersDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', initialTheme);
+        updateThemeIcon(initialTheme);
+    }
+};
+
+// Event listener for theme toggle
+themeToggle.addEventListener('click', toggleTheme);
+
 // Auto-generate form on load with the sample JSON
 document.addEventListener('DOMContentLoaded', () => {
+    initializeTheme();
     generateFormBtn.click();
 });

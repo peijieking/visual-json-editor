@@ -98,6 +98,51 @@
       --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     }
 
+    /* Dark mode variables */
+    :root[data-theme="dark"] {
+      --background-color: #121212;
+      --surface-color: #1e1e1e;
+      --text-color-primary: #e0e0e0;
+      --text-color-secondary: #a0a0a0;
+      --primary-color: #3b82f6;
+      --primary-hover-color: #2563eb;
+      --border-color: #333333;
+      --error-color: #ef4444;
+      --success-color: #22c55e;
+      --button-text-color: #ffffff;
+      --input-bg: #2d2d2d;
+      --subtle-bg: #252525;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+    }
+
+    /* Dark mode for fieldset */
+    :root[data-theme="dark"] fieldset {
+      border-color: #333333;
+      background-color: #252525;
+    }
+
+    /* Dark mode for about section */
+    :root[data-theme="dark"] .about-section {
+      background-color: #1e1e1e;
+      border-top-color: #333333;
+    }
+
+    /* Dark mode for modal */
+    :root[data-theme="dark"] .modal-content {
+      background-color: #1e1e1e;
+      border-color: #333333;
+    }
+
+    /* Dark mode for close button */
+    :root[data-theme="dark"] .close-btn {
+      color: #a0a0a0;
+    }
+
+    :root[data-theme="dark"] .close-btn:hover, :root[data-theme="dark"] .close-btn:focus {
+      color: #e0e0e0;
+    }
+
     * {
       box-sizing: border-box;
     }
@@ -236,9 +281,21 @@
         background-color: #e6ebf1;
         border-color: #b1b9c3;
     }
+
+    /* Dark mode for btn-secondary */
+    :root[data-theme="dark"] .btn-secondary {
+        background-color: var(--subtle-bg);
+        color: var(--text-color-primary);
+        border: 1px solid var(--border-color);
+    }
+    
+    :root[data-theme="dark"] .btn-secondary:hover {
+        background-color: #3a3a3a;
+        border-color: #4a4a4a;
+    }
     
     #update-json-btn {
-        background-color: #fff;
+        background-color: var(--surface-color);
         color: var(--text-color-secondary);
         width: 40px;
         height: 40px;
@@ -256,7 +313,7 @@
     
     #update-json-btn:hover {
         background-color: var(--subtle-bg);
-        border-color: #b1b9c3;
+        border-color: var(--border-color);
     }
 
     #visual-editor {
@@ -375,12 +432,18 @@
     .add-property-controls input { flex: 1; }
     .add-property-controls select { flex-basis: 120px; }
     .add-property-controls button {
-      background-color: var(--success-color); color: white;
-      width: 2.2rem; height: 2.2rem;
-      padding: 0; margin: 0; font-size: 1.4rem;
-      border-radius: 5px;
+        background-color: var(--success-color); color: white;
+        width: 2.2rem; height: 2.2rem;
+        padding: 0; margin: 0; font-size: 1.4rem;
+        border-radius: 5px;
     }
     .add-property-controls button:hover { background-color: #166b2e; }
+
+    /* Dark mode for add-property-controls button */
+    :root[data-theme="dark"] .add-property-controls button {
+        background-color: var(--success-color); color: white;
+    }
+    :root[data-theme="dark"] .add-property-controls button:hover { background-color: #166b2e; }
     
     .content-wrapper {
       flex: 1;
@@ -483,6 +546,19 @@
         <a href="#" data-target="privacy">Privacy Policy</a>
         <a href="#" data-target="terms">Terms of Service</a>
         <a href="#" data-target="support">Support</a>
+        <button id="theme-toggle" class="btn-secondary" aria-label="Toggle dark mode">
+          <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
       </nav>
     </header>
     <main class="container">
