@@ -3,11 +3,15 @@ const jsonInput = document.getElementById('json-input') as HTMLTextAreaElement;
 const generateFormBtn = document.getElementById('generate-form-btn') as HTMLButtonElement;
 const beautifyBtn = document.getElementById('beautify-btn') as HTMLButtonElement;
 const validateBtn = document.getElementById('validate-btn') as HTMLButtonElement;
-const updateJsonBtn = document.getElementById('update-json-btn') as HTMLButtonElement;
 const visualEditor = document.getElementById('visual-editor') as HTMLDivElement;
 const inputMessageArea = document.getElementById('input-message-area') as HTMLDivElement;
 const outputControlsArea = document.getElementById('output-controls-area') as HTMLDivElement;
 const visualEditorPlaceholder = document.getElementById('visual-editor-placeholder') as HTMLParagraphElement;
+const themeToggleBtn = document.getElementById('theme-toggle') as HTMLButtonElement;
+const importBtn = document.getElementById('import-btn') as HTMLButtonElement;
+const fileInput = document.getElementById('file-input') as HTMLInputElement;
+const jsonSearch = document.getElementById('json-search') as HTMLInputElement;
+const visualSearch = document.getElementById('visual-search') as HTMLInputElement;
 
 // Modal Elements
 const modal = document.getElementById('info-modal') as HTMLDivElement;
@@ -471,6 +475,9 @@ generateFormBtn.addEventListener('click', () => {
         downloadBtn.onclick = handleDownload;
         outputControlsArea.appendChild(downloadBtn);
         
+        // Add real-time update listeners after form generation
+        addRealTimeUpdateListeners(visualEditor);
+        
         if (rootType === 'object' && json !== null) {
             const addSiblingBtn = document.createElement('button');
             addSiblingBtn.textContent = 'Add Top-Level Entry';
@@ -498,6 +505,9 @@ generateFormBtn.addEventListener('click', () => {
                     newDownloadBtn.textContent = 'Validate & Download JSON';
                     newDownloadBtn.onclick = handleDownload;
                     outputControlsArea.appendChild(newDownloadBtn);
+                    
+                    // Add real-time update listeners to the new array structure
+                    addRealTimeUpdateListeners(visualEditor);
 
                     showMessage('Converted to array. Use the green + button in the visual editor to add more entries.', 'success');
 
@@ -537,17 +547,72 @@ validateBtn.addEventListener('click', () => {
     }
 });
 
-/** Handles updating the JSON input from the visual editor. */
-updateJsonBtn.addEventListener('click', () => {
+/** Updates JSON input from visual editor in real-time */
+const updateJsonInRealTime = () => {
     try {
         const jsonData = getJsonFromForm();
         const jsonString = JSON.stringify(jsonData, null, 2);
         jsonInput.value = jsonString;
-        showMessage('JSON input updated from visual editor.', 'success');
     } catch (error: any) {
-        showMessage(`Error generating JSON from form: ${error.message}`, 'error');
+        // Silently handle errors to avoid spamming messages during real-time editing
     }
-});
+};
+
+/** Adds real-time update listeners to form elements */
+const addRealTimeUpdateListeners = (container: HTMLElement) => {
+    // Add listeners to input elements
+    const inputs = container.querySelectorAll('input, select');
+    inputs.forEach(input => {
+        input.addEventListener('input', updateJsonInRealTime);
+        input.addEventListener('change', updateJsonInRealTime);
+    });
+    
+    // Add listeners to buttons that modify the form
+    const buttons = container.querySelectorAll('button');
+    buttons.forEach(button => {
+        button.addEventListener('click', () => {
+            // Use setTimeout to ensure DOM updates are processed before updating JSON
+            setTimeout(updateJsonInRealTime, 100);
+        });
+    });
+    
+    // Recursively add listeners to nested containers
+    const nestedContainers = container.querySelectorAll('fieldset, .array-container');
+    nestedContainers.forEach(container => {
+        addRealTimeUpdateListeners(container);
+    });
+};
+
+/** Handles file import functionality */
+const handleFileImport = (event: Event) => {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0];
+    
+    if (!file) return;
+    
+    const reader = new FileReader();
+    
+    reader.onload = (e) => {
+        try {
+            const content = e.target?.result as string;
+            jsonInput.value = content;
+            showMessage('JSON file imported successfully.', 'success');
+            // Automatically generate form from imported JSON
+            generateFormBtn.click();
+        } catch (error: any) {
+            showMessage(`Error reading file: ${error.message}`, 'error');
+        }
+    };
+    
+    reader.onerror = () => {
+        showMessage('Error reading file. Please try again.', 'error');
+    };
+    
+    reader.readAsText(file);
+    
+    // Reset file input to allow reimporting the same file
+    target.value = '';
+};
 
 
 /** Handles the "Validate & Download" button click. */
@@ -573,7 +638,152 @@ const handleDownload = () => {
     }
 };
 
+// Theme toggle functionality
+const toggleTheme = () => {
+    const body = document.body;
+    const isDarkMode = body.classList.toggle('dark-mode');
+    
+    // Update button icon and title
+    if (isDarkMode) {
+        themeToggleBtn.textContent = '☀️';
+        themeToggleBtn.title = 'Toggle Light Mode';
+    } else {
+        themeToggleBtn.textContent = '🌙';
+        themeToggleBtn.title = 'Toggle Dark Mode';
+    }
+    
+    // Save theme preference to localStorage
+    localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+};
+
+// Load saved theme preference
+const loadSavedTheme = () => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+        themeToggleBtn.textContent = '☀️';
+        themeToggleBtn.title = 'Toggle Light Mode';
+    }
+};
+
+// Theme toggle event listener
+themeToggleBtn.addEventListener('click', toggleTheme);
+
+// File import functionality
+importBtn.addEventListener('click', () => {
+    fileInput.click();
+});
+
+fileInput.addEventListener('change', handleFileImport);
+
+// Search functionality for JSON Input
+const highlightJsonSearch = () => {
+    const searchTerm = jsonSearch.value.trim();
+    const text = jsonInput.value;
+    
+    if (!searchTerm) {
+        jsonInput.value = text;
+        return;
+    }
+    
+    const regex = new RegExp(`(${searchTerm})`, 'gi');
+    const highlightedText = text.replace(regex, '<mark class="search-highlight">$1</mark>');
+    
+    // Create a temporary div to get the highlighted text as HTML
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = highlightedText;
+    
+    // For textarea, we can't use HTML, so we'll use a different approach
+    // Instead, we'll just show the original text but keep track of matches
+    // Note: Textarea doesn't support HTML formatting, so we'll need a different approach
+    // For simplicity, we'll just keep the original text and show match count
+    const matchCount = (text.match(regex) || []).length;
+    
+    // Update search count display
+    const searchCountElement = jsonSearch.nextElementSibling as HTMLElement;
+    if (searchCountElement && searchCountElement.classList.contains('search-count')) {
+        searchCountElement.textContent = `${matchCount} matches`;
+    } else {
+        const newSearchCount = document.createElement('span');
+        newSearchCount.className = 'search-count';
+        newSearchCount.textContent = `${matchCount} matches`;
+        jsonSearch.parentNode?.insertBefore(newSearchCount, jsonSearch.nextSibling);
+    }
+    
+    // For a better user experience, we could scroll to the first match
+    // but this would require more complex logic
+};
+
+// Search functionality for Visual Editor
+const highlightVisualSearch = () => {
+    const searchTerm = visualSearch.value.trim();
+    
+    // Remove existing highlights
+    const existingHighlights = visualEditor.querySelectorAll('.search-highlight');
+    existingHighlights.forEach(highlight => {
+        const textNode = document.createTextNode(highlight.textContent || '');
+        highlight.parentNode?.replaceChild(textNode, highlight);
+    });
+    
+    if (!searchTerm) {
+        // Clear search count
+        const searchCountElement = visualSearch.nextElementSibling as HTMLElement;
+        if (searchCountElement && searchCountElement.classList.contains('search-count')) {
+            searchCountElement.remove();
+        }
+        return;
+    }
+    
+    let matchCount = 0;
+    
+    // Search in key inputs
+    const keyInputs = visualEditor.querySelectorAll('.key-input');
+    keyInputs.forEach(input => {
+        const value = input.value;
+        if (value.toLowerCase().includes(searchTerm.toLowerCase())) {
+            matchCount++;
+            // For input elements, we can't directly highlight, but we can style them
+            input.style.backgroundColor = '#ffeb3b';
+            input.style.color = '#000';
+        } else {
+            input.style.backgroundColor = '';
+            input.style.color = '';
+        }
+    });
+    
+    // Search in value inputs
+    const valueInputs = visualEditor.querySelectorAll('.property-value input[type="text"]');
+    valueInputs.forEach(input => {
+        const value = input.value;
+        if (value.toLowerCase().includes(searchTerm.toLowerCase())) {
+            matchCount++;
+            // For input elements, we can't directly highlight, but we can style them
+            input.style.backgroundColor = '#ffeb3b';
+            input.style.color = '#000';
+        } else {
+            input.style.backgroundColor = '';
+            input.style.color = '';
+        }
+    });
+    
+    // Update search count display
+    const searchCountElement = visualSearch.nextElementSibling as HTMLElement;
+    if (searchCountElement && searchCountElement.classList.contains('search-count')) {
+        searchCountElement.textContent = `${matchCount} matches`;
+    } else {
+        const newSearchCount = document.createElement('span');
+        newSearchCount.className = 'search-count';
+        newSearchCount.textContent = `${matchCount} matches`;
+        visualSearch.parentNode?.insertBefore(newSearchCount, visualSearch.nextSibling);
+    }
+};
+
+// Add search event listeners
+jsonSearch.addEventListener('input', highlightJsonSearch);
+visualSearch.addEventListener('input', highlightVisualSearch);
+
 // Auto-generate form on load with the sample JSON
 document.addEventListener('DOMContentLoaded', () => {
+    loadSavedTheme();
     generateFormBtn.click();
 });

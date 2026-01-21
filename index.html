@@ -98,6 +98,23 @@
       --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     }
 
+    .dark-mode {
+      --background-color: #1f2328;
+      --surface-color: #24292e;
+      --text-color-primary: #e6edf3;
+      --text-color-secondary: #8b949e;
+      --primary-color: #3182ce;
+      --primary-hover-color: #216fbb;
+      --border-color: #30363d;
+      --error-color: #f85149;
+      --success-color: #56d364;
+      --button-text-color: #ffffff;
+      --input-bg: #24292e;
+      --subtle-bg: #2d333b;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.2);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+    }
+
     * {
       box-sizing: border-box;
     }
@@ -170,13 +187,6 @@
       border-radius: 8px;
       box-shadow: var(--shadow-sm);
     }
-    
-    .center-controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: transparent;
-    }
 
     .panel h2 {
       margin-top: 0;
@@ -233,8 +243,8 @@
     }
     
     .btn-secondary:hover {
-        background-color: #e6ebf1;
-        border-color: #b1b9c3;
+        background-color: var(--subtle-bg);
+        border-color: var(--border-color);
     }
     
     #update-json-btn {
@@ -322,14 +332,14 @@
     }
 
     fieldset {
-      border: 1px solid #dce2e9;
+      border: 1px solid var(--border-color);
       border-radius: 6px;
       padding: 0.5rem;
       margin-top: 0;
       display: flex;
       flex-direction: column;
       gap: 0.3rem;
-      background-color: #fcfdff;
+      background-color: var(--surface-color);
     }
 
     .remove-btn, .add-btn {
@@ -347,10 +357,10 @@
       flex-shrink: 0;
     }
        
-    .remove-btn { color: var(--error-color); border-color: #ffb3bb; }
+    .remove-btn { color: var(--error-color); border-color: var(--border-color); }
     .remove-btn:hover { background-color: var(--error-color); color: white; border-color: var(--error-color); }
 
-    .add-btn { color: var(--success-color); border-color: #8ce6a3; }
+    .add-btn { color: var(--success-color); border-color: var(--border-color); }
     .add-btn:hover { background-color: var(--success-color); color: white; border-color: var(--success-color); }
     
     .message {
@@ -360,6 +370,18 @@
     }
     .error { background-color: #fff1f2; color: #d73a49; border-color: #ffb3bb; }
     .success { background-color: #eefbf1; color: #1a7f37; border-color: #8ce6a3; }
+    
+    .dark-mode .error {
+      background-color: rgba(248, 81, 73, 0.1);
+      color: var(--error-color);
+      border-color: rgba(248, 81, 73, 0.3);
+    }
+    
+    .dark-mode .success {
+      background-color: rgba(86, 211, 100, 0.1);
+      color: var(--success-color);
+      border-color: rgba(86, 211, 100, 0.3);
+    }
     
     .add-property-controls {
       display: flex; gap: 0.5rem; margin-top: 0.3rem;
@@ -380,7 +402,7 @@
       padding: 0; margin: 0; font-size: 1.4rem;
       border-radius: 5px;
     }
-    .add-property-controls button:hover { background-color: #166b2e; }
+    .add-property-controls button:hover { background-color: var(--success-color); opacity: 0.9; }
     
     .content-wrapper {
       flex: 1;
@@ -468,6 +490,26 @@
     .modal-body p { margin-bottom: 1rem; }
     .modal-body strong { color: var(--text-color-primary); }
 
+    /* Search highlight styles */
+    .search-highlight {
+        background-color: #ffeb3b;
+        color: #000;
+        padding: 0 2px;
+        border-radius: 2px;
+    }
+
+    .dark-mode .search-highlight {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    /* Search match count styles */
+    .search-count {
+        font-size: 0.8rem;
+        color: var(--text-color-secondary);
+        margin-left: 0.5rem;
+    }
+
     @keyframes fadeIn {
         from {opacity: 0; transform: translateY(-20px);}
         to {opacity: 1; transform: translateY(0);}
@@ -483,11 +525,17 @@
         <a href="#" data-target="privacy">Privacy Policy</a>
         <a href="#" data-target="terms">Terms of Service</a>
         <a href="#" data-target="support">Support</a>
+        <button id="theme-toggle" class="btn-secondary" title="Toggle Dark Mode">🌙</button>
       </nav>
     </header>
     <main class="container">
       <div class="panel panel-left">
-          <h2>JSON Input</h2>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <h2>JSON Input</h2>
+              <div class="search-container">
+                  <input type="text" id="json-search" placeholder="Search..." style="padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; font-size: 0.9rem; width: 200px;">
+              </div>
+          </div>
           <textarea id="json-input" placeholder="Paste your JSON here...">
 {
   "name": "John Doe",
@@ -508,14 +556,19 @@
               <button id="generate-form-btn">Generate Form</button>
               <button id="beautify-btn" class="btn-secondary">Beautify</button>
               <button id="validate-btn" class="btn-secondary">Validate</button>
+              <button id="import-btn" class="btn-secondary">Import File</button>
+              <input type="file" id="file-input" accept=".json" style="display: none;">
           </div>
           <div id="input-message-area"></div>
       </div>
-      <div class="center-controls">
-          <button id="update-json-btn" title="Update JSON from Visual Editor">&#8592;</button>
-      </div>
+      
       <div class="panel">
-          <h2>Visual Editor</h2>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <h2>Visual Editor</h2>
+              <div class="search-container">
+                  <input type="text" id="visual-search" placeholder="Search..." style="padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; font-size: 0.9rem; width: 200px;">
+              </div>
+          </div>
           <div id="visual-editor">
               <p id="visual-editor-placeholder">Your visual form will appear here when you click "Generate Form".</p>
           </div>
