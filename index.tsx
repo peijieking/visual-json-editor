@@ -8,6 +8,7 @@ const visualEditor = document.getElementById('visual-editor') as HTMLDivElement;
 const inputMessageArea = document.getElementById('input-message-area') as HTMLDivElement;
 const outputControlsArea = document.getElementById('output-controls-area') as HTMLDivElement;
 const visualEditorPlaceholder = document.getElementById('visual-editor-placeholder') as HTMLParagraphElement;
+const themeToggleBtn = document.getElementById('theme-toggle') as HTMLButtonElement;
 
 // Modal Elements
 const modal = document.getElementById('info-modal') as HTMLDivElement;
@@ -573,7 +574,56 @@ const handleDownload = () => {
     }
 };
 
+// --- Theme Toggle Logic ---
+
+/**
+ * Checks if dark mode is preferred based on system settings or local storage
+ */
+const isDarkModePreferred = (): boolean => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        return savedTheme === 'dark';
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+};
+
+/**
+ * Toggles the dark mode class on the body element
+ */
+const toggleDarkMode = (): void => {
+    const isDark = document.body.classList.toggle('dark');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    updateThemeToggleIcon(isDark);
+};
+
+/**
+ * Updates the theme toggle button icon based on current mode
+ */
+const updateThemeToggleIcon = (isDark: boolean): void => {
+    if (themeToggleBtn) {
+        themeToggleBtn.textContent = isDark ? '☀️' : '🌙';
+        themeToggleBtn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+};
+
+/**
+ * Initializes the theme based on user preference
+ */
+const initTheme = (): void => {
+    const isDark = isDarkModePreferred();
+    if (isDark) {
+        document.body.classList.add('dark');
+    }
+    updateThemeToggleIcon(isDark);
+};
+
+// Add event listener for theme toggle
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', toggleDarkMode);
+}
+
 // Auto-generate form on load with the sample JSON
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
     generateFormBtn.click();
 });
