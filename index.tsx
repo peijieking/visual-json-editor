@@ -8,6 +8,11 @@ const visualEditor = document.getElementById('visual-editor') as HTMLDivElement;
 const inputMessageArea = document.getElementById('input-message-area') as HTMLDivElement;
 const outputControlsArea = document.getElementById('output-controls-area') as HTMLDivElement;
 const visualEditorPlaceholder = document.getElementById('visual-editor-placeholder') as HTMLParagraphElement;
+const themeToggleBtn = document.getElementById('theme-toggle') as HTMLButtonElement;
+const importBtn = document.getElementById('import-btn') as HTMLButtonElement;
+const jsonFileInput = document.getElementById('json-file-input') as HTMLInputElement;
+const jsonInputSearch = document.getElementById('json-input-search') as HTMLInputElement;
+const visualEditorSearch = document.getElementById('visual-editor-search') as HTMLInputElement;
 
 // Modal Elements
 const modal = document.getElementById('info-modal') as HTMLDivElement;
@@ -157,6 +162,7 @@ const createValueElement = (value: any, path: string): HTMLElement => {
             input.value = value;
             input.setAttribute('value', value);
             input.setAttribute('data-type', 'string');
+            input.addEventListener('input', updateJsonInput);
             return input;
         }
         case 'number': {
@@ -166,6 +172,7 @@ const createValueElement = (value: any, path: string): HTMLElement => {
             input.value = stringValue;
             input.setAttribute('value', stringValue);
             input.setAttribute('data-type', 'number');
+            input.addEventListener('input', updateJsonInput);
             return input;
         }
         case 'boolean': {
@@ -173,6 +180,7 @@ const createValueElement = (value: any, path: string): HTMLElement => {
             input.type = 'checkbox';
             input.checked = value;
             input.setAttribute('data-type', 'boolean');
+            input.addEventListener('change', updateJsonInput);
             return input;
         }
         case 'object': {
@@ -208,6 +216,7 @@ const createValueElement = (value: any, path: string): HTMLElement => {
                     ? deepCloneWithDefaults(template)
                     : getDefaultValue(typeof template);
                 listContainer.appendChild(createArrayItem(newItemValue, listContainer.children.length, path));
+                updateJsonInput();
             };
             arrayContainer.appendChild(addButton);
             return arrayContainer;
@@ -236,6 +245,7 @@ const createPropertyElement = (key: string, value: any, path: string): HTMLEleme
     keyInput.type = 'text';
     keyInput.className = 'key-input';
     keyInput.value = key;
+    keyInput.addEventListener('input', updateJsonInput);
 
     const valueContainer = document.createElement('div');
     valueContainer.className = 'property-value';
@@ -248,6 +258,7 @@ const createPropertyElement = (key: string, value: any, path: string): HTMLEleme
     removeBtn.onclick = (e) => {
         e.preventDefault();
         propertyDiv.remove();
+        updateJsonInput();
     };
 
     propertyDiv.appendChild(keyInput);
@@ -276,6 +287,7 @@ const createArrayItem = (item: any, index: number, path: string): HTMLElement =>
     removeBtn.onclick = (e) => {
         e.preventDefault();
         itemContainer.remove();
+        updateJsonInput();
     };
     
     const valueWrapper = document.createElement('div');
@@ -332,6 +344,7 @@ const createAddPropertyControls = (container: HTMLElement, path: string): HTMLEl
         container.insertBefore(newProperty, controlsDiv);
         keyInput.value = '';
         keyInput.focus();
+        updateJsonInput();
     };
 
     controlsDiv.appendChild(keyInput);
@@ -537,17 +550,17 @@ validateBtn.addEventListener('click', () => {
     }
 });
 
-/** Handles updating the JSON input from the visual editor. */
-updateJsonBtn.addEventListener('click', () => {
+/** Updates the JSON input from the visual editor automatically. */
+const updateJsonInput = () => {
     try {
         const jsonData = getJsonFromForm();
         const jsonString = JSON.stringify(jsonData, null, 2);
         jsonInput.value = jsonString;
-        showMessage('JSON input updated from visual editor.', 'success');
     } catch (error: any) {
-        showMessage(`Error generating JSON from form: ${error.message}`, 'error');
+        // Silently fail since this is called on every input change
+        // and some changes might result in invalid JSON temporarily
     }
-});
+};
 
 
 /** Handles the "Validate & Download" button click. */
@@ -573,7 +586,222 @@ const handleDownload = () => {
     }
 };
 
+/** Handles importing JSON from a local file. */
+const handleImport = (event: Event) => {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0];
+    
+    if (!file) return;
+    
+    const reader = new FileReader();
+    
+    reader.onload = (e) => {
+        try {
+            const content = e.target?.result as string;
+            const parsedJson = JSON.parse(content);
+            const formattedJson = JSON.stringify(parsedJson, null, 2);
+            jsonInput.value = formattedJson;
+            showMessage('JSON file imported successfully.', 'success');
+            // Automatically generate form from imported JSON
+            generateFormBtn.click();
+        } catch (error: any) {
+            showMessage(`Error parsing JSON file: ${error.message}`, 'error');
+        }
+    };
+    
+    reader.onerror = () => {
+        showMessage('Error reading file.', 'error');
+    };
+    
+    reader.readAsText(file);
+    
+    // Reset file input to allow importing the same file again
+    target.value = '';
+};
+
+/** Triggers the file input dialog when import button is clicked. */
+const triggerFileInput = () => {
+    jsonFileInput.click();
+};
+
+// --- Theme Toggle Logic ---
+
+/**
+ * Toggles between light and dark modes.
+ */
+const toggleTheme = () => {
+    const body = document.body;
+    const isDarkMode = body.classList.toggle('dark-mode');
+    
+    // Update button icon and title
+    if (isDarkMode) {
+        themeToggleBtn.textContent = '☀️';
+        themeToggleBtn.title = 'Toggle light mode';
+        localStorage.setItem('theme', 'dark');
+    } else {
+        themeToggleBtn.textContent = '🌙';
+        themeToggleBtn.title = 'Toggle dark mode';
+        localStorage.setItem('theme', 'light');
+    }
+};
+
+/**
+ * Initializes the theme based on user preference or system setting.
+ */
+const initTheme = () => {
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.body.classList.add('dark-mode');
+        if (themeToggleBtn) {
+            themeToggleBtn.textContent = '☀️';
+            themeToggleBtn.title = 'Toggle light mode';
+        }
+    }
+};
+
+// Add event listener for theme toggle
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', toggleTheme);
+}
+
+// Add event listeners for JSON import
+if (importBtn) {
+    importBtn.addEventListener('click', triggerFileInput);
+}
+
+if (jsonFileInput) {
+    jsonFileInput.addEventListener('change', handleImport);
+}
+
+// --- Search Functionality ---
+
+/**
+ * Highlights search results in the JSON input textarea.
+ * @param searchTerm - The term to search for.
+ */
+const highlightJsonInputSearch = (searchTerm: string) => {
+    if (!jsonInput) return;
+    
+    // Clear any stored original text to ensure we're always using the current value
+    delete jsonInput.dataset.originalText;
+    
+    const currentText = jsonInput.value;
+    
+    if (!searchTerm.trim()) {
+        // Clear any existing message
+        inputMessageArea.innerHTML = '';
+        return;
+    }
+    
+    // Escape regex special characters
+    const escapedSearchTerm = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escapedSearchTerm, 'gi');
+    
+    // Find all matches
+    const matches = currentText.match(regex);
+    
+    if (matches) {
+        // Find the first match position
+        const firstMatchIndex = currentText.search(regex);
+        
+        if (firstMatchIndex >= 0) {
+            // Focus on the textarea and select the first match
+            jsonInput.focus();
+            jsonInput.setSelectionRange(firstMatchIndex, firstMatchIndex + searchTerm.length);
+            
+            // Scroll to the match
+            // Calculate the line number of the match
+            const textBeforeMatch = currentText.substring(0, firstMatchIndex);
+            const lineNumber = textBeforeMatch.split('\n').length - 1;
+            
+            // Set the scroll position
+            const lineHeight = 20; // Approximate line height
+            jsonInput.scrollTop = lineNumber * lineHeight - jsonInput.clientHeight / 2;
+            
+            // Show a message with the number of matches
+            showMessage(`Found ${matches.length} match(es) for "${searchTerm}"`, 'success');
+        }
+    } else {
+        // Show a message if no matches were found
+        showMessage(`No matches found for "${searchTerm}"`, 'error');
+    }
+};
+
+/**
+ * Highlights search results in the Visual Editor.
+ * @param searchTerm - The term to search for.
+ */
+const highlightVisualEditorSearch = (searchTerm: string) => {
+    if (!visualEditor) return;
+    
+    // Remove existing highlights
+    const existingHighlights = visualEditor.querySelectorAll('.highlight');
+    existingHighlights.forEach(highlight => {
+        const parent = highlight.parentElement;
+        if (parent) {
+            parent.replaceChild(document.createTextNode(highlight.textContent || ''), highlight);
+        }
+    });
+    
+    if (!searchTerm.trim()) return;
+    
+    // Escape regex special characters
+    const escapedSearchTerm = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedSearchTerm})`, 'gi');
+    
+    // Check if dark mode is enabled
+    const isDarkMode = document.body.classList.contains('dark-mode');
+    
+    // Set highlight colors based on theme
+    const highlightBg = isDarkMode ? '#78350f' : '#fff3cd';
+    const highlightColor = isDarkMode ? '#fef3c7' : '#856404';
+    
+    // Search in key inputs
+    const keyInputs = visualEditor.querySelectorAll('.key-input');
+    keyInputs.forEach(input => {
+        if (input.value.toLowerCase().includes(searchTerm.toLowerCase())) {
+            input.style.backgroundColor = highlightBg;
+            input.style.color = highlightColor;
+        } else {
+            input.style.backgroundColor = '';
+            input.style.color = '';
+        }
+    });
+    
+    // Search in value inputs
+    const valueInputs = visualEditor.querySelectorAll('.property-value input');
+    valueInputs.forEach(input => {
+        if (input.type === 'text' || input.type === 'number') {
+            if (input.value.toLowerCase().includes(searchTerm.toLowerCase())) {
+                input.style.backgroundColor = highlightBg;
+                input.style.color = highlightColor;
+            } else {
+                input.style.backgroundColor = '';
+                input.style.color = '';
+            }
+        }
+    });
+};
+
+// Add event listeners for search functionality
+if (jsonInputSearch) {
+    jsonInputSearch.addEventListener('input', (e) => {
+        const searchTerm = (e.target as HTMLInputElement).value;
+        highlightJsonInputSearch(searchTerm);
+    });
+}
+
+if (visualEditorSearch) {
+    visualEditorSearch.addEventListener('input', (e) => {
+        const searchTerm = (e.target as HTMLInputElement).value;
+        highlightVisualEditorSearch(searchTerm);
+    });
+}
+
 // Auto-generate form on load with the sample JSON
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
     generateFormBtn.click();
 });
